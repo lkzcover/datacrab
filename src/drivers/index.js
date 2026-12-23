@@ -8,6 +8,7 @@ function driver(id) {
 }
 
 async function run(profile, sql, signal, limit = 1000) {
+  if (!profile.database) throw new Error('Select a database first.')
   if (typeof sql !== 'string' || !sql.trim()) throw new Error('Enter a SQL statement.')
   signal.throwIfAborted()
   try {
@@ -19,6 +20,13 @@ async function run(profile, sql, signal, limit = 1000) {
     const message = error.message || 'Database operation failed.'
     throw new Error(profile.password ? message.replaceAll(profile.password, '••••') : message)
   }
+}
+
+async function listDatabases(profile, signal) {
+  const db = driver(profile.driver)
+  const [result] = await run({ ...profile, database: db.database }, db.databases, signal, Infinity)
+  if (result.truncated) throw new Error('Database list is too large. Enter a database name to connect directly.')
+  return result.rows.map(([name]) => name)
 }
 
 async function browse(profile, signal) {
@@ -35,4 +43,4 @@ async function browse(profile, signal) {
   return { tables, truncated: result.truncated }
 }
 
-module.exports = { driver, choices, run, browse }
+module.exports = { driver, choices, run, browse, listDatabases }

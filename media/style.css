@@ -59,12 +59,15 @@ small, .empty { color: var(--muted); font-size: .92em }
 .picker select { opacity: 0; position: absolute; inset: 0; height: 100% }
 .picker svg { height: 13px; width: 13px }
 .sidebar .search { margin: 12px }
-#info:not(:empty) { padding: 2px 12px 10px; overflow-wrap: anywhere; user-select: text }
+#info:not(:empty), .notice:not(:empty) { padding: 2px 12px 10px; overflow-wrap: anywhere; user-select: text }
+.database > div { margin-left: 16px; border-left: 1px solid var(--line) }
+.database > summary > svg:nth-child(2) { color: var(--accent) }
+#databaseHint { margin-top: -7px }
 summary { padding: 6px 12px 6px 8px; gap: 6px }
 summary::-webkit-details-marker { display: none }
 summary > svg:nth-child(2), .view svg { color: var(--purple) }
 summary > svg:first-child, .chevron svg { height: 14px; width: 14px; color: var(--muted) }
-details[open] summary > svg:first-child, [aria-expanded=true] svg { transform: rotate(90deg) }
+details[open] > summary > svg:first-child, [aria-expanded=true] svg { transform: rotate(90deg) }
 .object { padding: 0 8px 0 23px; gap: 0 }
 .object button { padding: 2px 4px; text-align: left; gap: 8px }
 .object button.flex:hover { background: transparent; color: var(--accent) }

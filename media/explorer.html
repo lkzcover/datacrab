@@ -32,7 +32,8 @@
     <label>Host<input name="host" required spellcheck="false"></label>
     <label>Port<input name="port" type="number" min="1" max="65535" required></label>
   </div>
-  <label>Database<input name="database" required spellcheck="false"></label>
+  <label>Database<input name="database" spellcheck="false" placeholder="All databases" aria-describedby="databaseHint"></label>
+  <small id="databaseHint">Leave blank to browse all accessible databases.</small>
   <label>User<input name="user" required spellcheck="false"></label>
   <label>Password<input name="password" type="password" autocomplete="new-password"></label>
   <label id="clearLabel" class="line"><input type="checkbox" name="clearPassword">No password</label>

@@ -1,7 +1,7 @@
 const vscode = require('vscode')
 const fs = require('node:fs')
 const { randomBytes } = require('node:crypto')
-const { choices, driver, browse, run } = require('./drivers')
+const { choices, driver, browse, run, listDatabases } = require('./drivers')
 const { load, publicProfile, parse, store } = require('./profiles')
 const { window, commands, Uri } = vscode
 
@@ -19,7 +19,7 @@ function page(context, webview, name) {
 function openQuery(context, { password, ...profile }, tables = [], table) {
   const db = driver(profile.driver)
   const initial = table ? db.preview(table) : ''
-  const panel = window.createWebviewPanel('datacrab.sql', (table?.name || 'SQL') + ' · ' + profile.name,
+  const panel = window.createWebviewPanel('datacrab.sql', (table?.name || 'SQL') + ' · ' + profile.name + ' / ' + profile.database,
     vscode.ViewColumn.Active, { retainContextWhenHidden: true })
   const webview = panel.webview
   let job, disposed = false
@@ -36,7 +36,7 @@ function openQuery(context, { password, ...profile }, tables = [], table) {
     try {
       const current = (await load(context.secrets)).find(p => p.id === profile.id)
       if (current?.revision !== profile.revision) throw new Error('Connection changed or removed. Open a new query.')
-      const sets = await run(current, sql, job.signal)
+      const sets = await run({ ...current, database: profile.database }, sql, job.signal)
       if (!disposed) await webview.postMessage({ type: 'results', sets, ms: Date.now() - start })
     } catch (error) {
       if (!disposed) await webview.postMessage({ type: 'error', message: error.message })
@@ -60,13 +60,44 @@ function openQuery(context, { password, ...profile }, tables = [], table) {
 
 function activate(context) {
   const { secrets, subscriptions } = context
-  let sidebar, ready = false, pendingAdd = false, selected, catalog, browsing
+  let sidebar, ready = false, pendingAdd = false, selected, databases, browsing
+  const catalogs = new Map()
   const post = message => sidebar?.webview.postMessage(message)
 
-  async function refresh(id = selected?.id ?? context.workspaceState.get('activeConnection')) {
+  async function loadCatalog(database) {
+    if (!databases?.includes(database) || catalogs.has(database)) return
+    const { signal } = browsing
+    catalogs.set(database, null)
+    try {
+      const data = await browse({ ...selected, database }, signal)
+      if (signal.aborted) return
+      catalogs.set(database, data.tables)
+      await post({ type: 'catalog', database, ...data })
+    } catch (error) {
+      if (signal.aborted) return
+      catalogs.delete(database)
+      await post({ type: 'failure', database, message: error.message })
+    }
+  }
+
+  async function newQuery(profile) {
+    const active = () => profile.id === selected?.id && profile.revision === selected.revision
+    let database = profile.database
+    if (!database) {
+      const names = active() && databases ? databases : await listDatabases(profile, new AbortController().signal)
+      if (!names.length) return window.showInformationMessage('No accessible databases.')
+      database = await window.showQuickPick(names, { placeHolder: 'Select a database on ' + profile.name })
+      if (!database) return
+    }
+    const tables = active() ? catalogs.get(database) : undefined
+    openQuery(context, { ...profile, database }, tables ?? [])
+  }
+
+  async function refresh(id = selected?.id ?? context.workspaceState.get('activeConnection'), discovered) {
     browsing?.abort()
     const controller = browsing = new AbortController()
-    catalog = undefined
+    databases = undefined
+    catalogs.clear()
     const list = await load(secrets)
     if (controller.signal.aborted) return
     selected = list.find(p => p.id === id) || list[0]
@@ -76,11 +107,16 @@ function activate(context) {
     pendingAdd = false
     await post({ type: 'profiles', profiles: list.map(publicProfile), choices, selected: selected?.id, add })
     if (!selected || controller.signal.aborted) return
+    if (selected.database) {
+      databases = [selected.database]
+      return loadCatalog(selected.database)
+    }
     try {
-      const data = await browse(selected, controller.signal)
+      const names = discovered && discovered.revision === selected.revision
+        ? discovered.names : await listDatabases(selected, controller.signal)
       if (controller.signal.aborted) return
-      catalog = data.tables
-      await post({ type: 'catalog', ...data })
+      databases = names
+      await post({ type: 'databases', databases })
     } catch (error) {
       if (!controller.signal.aborted) await post({ type: 'failure', message: error.message })
     }
@@ -93,13 +129,19 @@ function activate(context) {
         return refresh()
       case 'select':
         return refresh(message.id)
+      case 'expand':
+        if (selected?.id === message.id) return loadCatalog(message.database)
+        return
       case 'query':
-        if (selected) openQuery(context, selected, catalog)
+        if (selected && selected.id === message.id) return newQuery(selected)
         return
       case 'preview': {
+        if (!selected || selected.id !== message.id) return
+        const database = selected.database || message.database
+        const catalog = catalogs.get(database)
         const table = catalog?.[message.index]
-        if (Number.isInteger(message.index) && table && selected?.id === message.id) {
-          openQuery(context, selected, catalog, table)
+        if (Number.isInteger(message.index) && table) {
+          openQuery(context, { ...selected, database }, catalog, table)
         }
         return
       }
@@ -108,10 +150,13 @@ function activate(context) {
         const previous = message.input.id ? selected : undefined
         if (message.input.id && previous?.id !== message.input.id) throw new Error('Select the connection again.')
         const profile = parse(message.input, previous)
-        await run(profile, 'SELECT 1', new AbortController().signal)
+        const { signal } = new AbortController()
+        let names
+        if (profile.database) await run(profile, 'SELECT 1', signal)
+        else names = await listDatabases(profile, signal)
         if (message.type === 'test') return post({ type: 'tested' })
         await store(secrets, profile, previous)
-        return refresh(profile.id)
+        return refresh(profile.id, { revision: profile.revision, names })
       }
       case 'remove': {
         const previous = selected
@@ -152,9 +197,9 @@ function activate(context) {
     const list = await load(secrets)
     if (!list.length) return add()
     const choice = list.length === 1 ? list[0] : (await window.showQuickPick(
-      list.map(profile => ({ label: profile.name, description: profile.database + ' · ' + profile.host, profile })),
+      list.map(profile => ({ label: profile.name, description: (profile.database || 'All databases') + ' · ' + profile.host, profile })),
       { placeHolder: 'Select a database connection' }))?.profile
-    if (choice) openQuery(context, choice, choice.revision === selected?.revision ? catalog : [])
+    if (choice) return newQuery(choice)
   })
 }
 

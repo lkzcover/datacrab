@@ -51,6 +51,9 @@ async function execute(profile, sql, limit, signal) {
 module.exports = {
   id: 'postgres', label: 'PostgreSQL', dialect: 'PostgreSQL', port: 5432, database: 'postgres',
   execute,
+  databases: `SELECT datname FROM pg_catalog.pg_database
+    WHERE datallowconn AND NOT datistemplate AND has_database_privilege(oid, 'CONNECT')
+    ORDER BY datname`,
   catalog: `SELECT n.nspname, c.relname,
       CASE WHEN c.relkind IN ('v', 'm') THEN 'view' ELSE 'table' END,
       a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod),

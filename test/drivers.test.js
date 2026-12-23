@@ -1,7 +1,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { Connection } = require('tedious')
-const { driver, run, browse, choices } = require('../src/drivers')
+const { driver, run, browse, choices, listDatabases } = require('../src/drivers')
 const { collector } = require('../src/results')
 const { parse, publicProfile, store, load } = require('../src/profiles')
 
@@ -21,6 +21,8 @@ test('connection validation and password reuse', async () => {
   assert.equal(profile.port, 1433)
   assert.ok(!('password' in publicProfile(profile)))
   const edit = { ...input, password: '' }
+  assert.equal(parse({ ...input, database: '  ' }).database, '')
+  assert.throws(() => parse({ ...edit, database: '' }, profile), /Re-enter/)
   assert.equal(parse({ ...edit, name: 'New name' }, profile).password, input.password)
   for (const patch of [{ driver: 'postgres' }, { host: 'elsewhere' }, { port: 1434 }, { tls: 'off' }, { user: 'admin' }]) {
     assert.throws(() => parse({ ...edit, ...patch }, profile), /Re-enter/)
@@ -52,6 +54,27 @@ test('row and byte limits, preserving SQL NULL, empty text and binary', () => {
   output.append(large, ['x'.repeat(8 * 1024 * 1024)])
   assert.equal(large.truncated, true)
   assert.deepEqual(large.rows, [])
+})
+
+test('SQL Server discovery uses master without changing the saved target', async t => {
+  const profile = parse({ ...input, database: '' })
+  const { signal } = new AbortController()
+  t.mock.method(Connection.prototype, 'close', () => {})
+  t.mock.method(Connection.prototype, 'connect', function (callback) {
+    assert.equal(this.config.options.database, 'master')
+    callback()
+  })
+  t.mock.method(Connection.prototype, 'execSqlBatch', request => {
+    assert.match(request.sqlTextOrProcedure, /sys\.databases/)
+    assert.match(request.sqlTextOrProcedure, /HAS_DBACCESS/)
+    request.emit('columnMetadata', [{ colName: 'name' }])
+    for (const value of ['master', 'store']) request.emit('row', [{ value }])
+    request.emit('done', 2)
+    request.callback(null, 2)
+  })
+  assert.deepEqual(await listDatabases(profile, signal), ['master', 'store'])
+  assert.equal(profile.database, '')
+  await assert.rejects(run(profile, 'SELECT 1', signal), /Select a database/)
 })
 
 test('SQL Server request events, catalog, duplicate columns, errors and cleanup', async t => {

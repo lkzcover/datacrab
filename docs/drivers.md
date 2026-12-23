@@ -11,11 +11,12 @@ Create a CommonJS module in `src/drivers/` and add it to the list in `src/driver
 | `id` | Stable identifier stored with the connection |
 | `label`, `port`, `database` | Display name and defaults for the connection form |
 | `dialect` | CodeMirror SQL dialect name. Unrecognized names fall back to standard SQL. |
+| `databases` | SQL returning one accessible database name per row, ordered by name |
 | `catalog` | SQL returning rows ordered by namespace, object and column position |
 | `preview({ schema, name })` | SQL selecting up to 100 rows. Quote each identifier separately and escape embedded delimiters. |
 | `execute(profile, sql, limit, signal)` | Promise of result sets for one execution. Close resources after success, failure and abort. |
 
-The common form supplies host, port, database, user, password and TLS mode (`verify`, `trust`, `off`). Implement the modes explicitly. Reject unsupported options. The connection test uses `SELECT 1`.
+The common form supplies host, port, database, user, password and TLS mode (`verify`, `trust`, `off`). Implement the modes explicitly. Reject unsupported options. The connection test uses `SELECT 1` for a named database. An empty database selects server mode. The host runs `databases` on the driver's default database for testing and discovery, then passes a concrete database name to `execute` for each catalog, preview and query.
 
 ## Data shapes
 

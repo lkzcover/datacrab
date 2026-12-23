@@ -13,9 +13,9 @@ function publicProfile({ id, name, driver, host, port, database, user, tls }) {
 
 function parse(input, previous) {
   driver(input.driver)
-  const field = key => {
-    const value = input[key]
-    if (typeof value !== 'string' || !value.trim() || /[\x00-\x1f]/.test(value)) {
+  const field = (key, optional = false) => {
+    const value = optional && input[key] === undefined ? '' : input[key]
+    if (typeof value !== 'string' || (!optional && !value.trim()) || /[\x00-\x1f]/.test(value)) {
       throw new Error('Enter a valid ' + key + '.')
     }
     return value.trim()
@@ -25,7 +25,8 @@ function parse(input, previous) {
   if (!['verify', 'trust', 'off'].includes(input.tls)) throw new Error('Choose a TLS mode.')
   const profile = {
     id: previous?.id || randomUUID(), driver: input.driver, name: field('name'),
-    host: field('host'), port, database: field('database'), user: field('user'), tls: input.tls
+    host: field('host'), port, database: field('database', true),
+    user: field('user'), tls: input.tls
   }
   if (/[\s/@\\]/.test(profile.host)) throw new Error('Enter a host name or IP address without a URL or path.')
   if (typeof input.password !== 'string') throw new Error('Invalid password.')

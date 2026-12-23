@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { randomBytes } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 const { setTimeout: delay } = require('node:timers/promises')
-const { driver, browse, run } = require('../src/drivers')
+const { driver, browse, run, listDatabases } = require('../src/drivers')
 
 function docker(...args) {
   return execFileSync('docker', args, { encoding: 'utf8', stdio: 'pipe',
@@ -26,6 +26,18 @@ async function main() {
       await assert.rejects(run({ ...profile, tls }, 'SELECT 1', new AbortController().signal), /TLS → Off/)
     }
     assert.deepEqual((await query('SELECT 1'))[0].rows, [['1']])
+    await query('CREATE DATABASE "second store"')
+    await query('CREATE DATABASE offline ALLOW_CONNECTIONS false')
+    const server = { ...profile, database: '' }
+    const { signal } = new AbortController()
+    assert.deepEqual(await listDatabases(server, signal), ['postgres', 'second store'])
+    const second = { ...server, database: 'second store' }
+    await run(second, 'CREATE SCHEMA sales; CREATE TABLE sales.summary AS SELECT current_database() AS db', signal)
+    const other = await browse(second, signal)
+    assert.equal(other.tables.length, 1)
+    assert.equal(other.tables[0].schema, 'sales')
+    const sql = driver(second.driver).preview(other.tables[0])
+    assert.deepEqual((await run(second, sql, signal))[0].rows, [['second store']])
     const results = await query(`CREATE TABLE "odd""name" (id integer PRIMARY KEY, note text);
       INSERT INTO "odd""name" SELECT i, NULL FROM generate_series(1,1100) i;
       CREATE VIEW summary AS SELECT * FROM "odd""name";
@@ -48,7 +60,7 @@ async function main() {
     const controller = new AbortController()
     setTimeout(() => controller.abort(), 150)
     await assert.rejects(query('SELECT pg_sleep(5)', controller.signal), /Stopped/)
-    console.log('PostgreSQL TLS modes, catalog, preview, batches, errors, row cap and stop passed')
+    console.log('PostgreSQL TLS modes, database discovery, catalogs, preview, batches, errors, row cap and stop passed')
   } finally {
     docker('stop', '-t', '1', id)
   }

@@ -37,14 +37,22 @@ Click the DataCrab icon in the Activity Bar or run **DataCrab: Open Databases** 
 ## Connect to a database
 
 1. **Choose a driver.** Select **PostgreSQL** or **SQL Server**. DataCrab fills in the default port and database. SQL Server uses SQL authentication over TCP.
-2. **Enter the connection details.** Give the connection a recognizable name, then check the host, port and database. Enter your username and password.
+2. **Enter the connection details.** Give the connection a recognizable name, then check the host and port. Enter a database name or clear **Database** to browse all accessible databases on the server. Enter your username and password.
 3. **Check TLS.** Keep **Verify server certificate** when possible. **Trust server certificate** encrypts traffic but skips the server identity check. Use **Off** only for local development without TLS.
-4. **Test and save.** Click **Test**, then **Save & connect**. Both run `SELECT 1`. The sidebar loads the schemas, tables and views available to your account.
+4. **Test and save.** Click **Test**, then **Save & connect**. Both run `SELECT 1` for a named database or fetch the database list for a server.
 
 | Driver | Default port | Default database |
 | --- | ---: | --- |
 | PostgreSQL | 5432 | `postgres` |
 | SQL Server | 1433 | `master` |
+
+### Browse a server
+
+With **Database** blank, DataCrab connects to `postgres` or `master` to list databases your account can access. If your login cannot connect to that default database, enter a specific database name. PostgreSQL templates and databases closed to connections are omitted.
+
+Expand a database to load its schemas, tables and views. Search matches database names and objects in already loaded databases. **Refresh** reloads the list and clears cached schemas.
+
+Click a table to preview it in its database. For **New query**, choose a database from the picker. Each SQL tab keeps its own database, shown in the tab title.
 
 ### Switch connections
 
@@ -60,7 +68,7 @@ If you see “The server does not support SSL connections”, check the server w
 
 **The grid is read-only. SQL statements can change data.** Use a read-only login for browsing. Each run opens a fresh connection, so keep a transaction in one batch. Omit the client-side `GO` separator in SQL Server. **Stop** closes the connection and cannot guarantee rollback. Check the server before retrying a write.
 
-DataCrab keeps up to 1,000 rows per result set and 8 MiB of display data per run. These limits apply to the grid. Use `WHERE`, `LIMIT` or `TOP` to reduce the work the database does. The sidebar loads up to 25,000 catalog rows. Connections time out after 8 seconds and statements or requests after 30 seconds.
+DataCrab keeps up to 1,000 rows per result set and 8 MiB of display data per run. These limits apply to the grid. Use `WHERE`, `LIMIT` or `TOP` to reduce the work the database does. The sidebar loads up to 25,000 catalog rows per database. Connections time out after 8 seconds and statements or requests after 30 seconds.
 
 ## Privacy
 

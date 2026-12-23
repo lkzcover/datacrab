@@ -53,6 +53,9 @@ async function execute(profile, sql, limit, signal) {
 module.exports = {
   id: 'mssql', label: 'SQL Server', dialect: 'MSSQL', port: 1433, database: 'master',
   execute,
+  databases: `SELECT name FROM sys.databases
+    WHERE state = 0 AND HAS_DBACCESS(name) = 1
+    ORDER BY name`,
   catalog: `SELECT s.name, o.name, CASE WHEN o.type = 'V' THEN 'view' ELSE 'table' END,
       c.name, TYPE_NAME(c.user_type_id), CASE WHEN c.is_nullable = 0 THEN 'NO' ELSE 'YES' END
     FROM sys.objects o
