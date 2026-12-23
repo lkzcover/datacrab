@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}} 'nonce-{{nonce}}'; script-src 'nonce-{{nonce}}'">
+<link rel="stylesheet" href="{{media}}/style.css">
+<title>Query · DataCrab</title></head>
+<body class="workbench">
+<header class="line">
+  <span class="badge" data-icon="database"></span>
+  <div class="flex"><strong id="name" class="clip"></strong><small id="target" class="clip"></small></div>
+  <span id="driver"></span>
+  <button id="stop" data-icon="stop" class="secondary" hidden>Stop</button>
+  <button id="run" data-icon="run" class="primary" title="Run selection or entire query" disabled>Run<kbd id="shortcut"></kbd></button>
+</header>
+<div id="editor"></div>
+<section id="results">
+  <div class="line bar">
+    <strong data-icon="table" class="line" id="heading">Results</strong>
+    <select id="sets" aria-label="Result set" hidden></select>
+    <small class="clip" id="count"></small>
+    <span class="flex"></span>
+    <small class="line" id="time"></small>
+    <div class="search" data-icon="search" id="search" hidden><input id="filter" type="search" aria-label="Filter results" placeholder="Filter rows"></div>
+    <button id="copy" data-icon="copy" title="Copy visible rows with headers" aria-label="Copy visible rows" hidden></button>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="grid" tabindex="0" hidden></div>
+</section>
+<dialog id="cell" aria-labelledby="column">
+  <div class="line">
+    <strong class="clip flex" id="column"></strong>
+    <button id="copyCell" data-icon="copy" aria-label="Copy value" title="Copy value"></button>
+    <button id="closeCell" class="secondary">Close</button>
+  </div>
+  <pre id="value"></pre>
+</dialog>
+<script nonce="{{nonce}}" src="{{media}}/ui.js"></script>
+<script nonce="{{nonce}}" src="{{dist}}/editor.js"></script>
+<script nonce="{{nonce}}" src="{{media}}/query.js"></script>
+</body></html>

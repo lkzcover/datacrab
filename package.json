@@ -1,0 +1,128 @@
+{
+  "name": "datacrab",
+  "displayName": "DataCrab",
+  "icon": "media/datacrab.png",
+  "description": "Browse PostgreSQL and Microsoft SQL Server tables, inspect columns and run SQL in VS Code.",
+  "version": "0.0.1",
+  "publisher": "lkzcover",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lkzcover/datacrab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lkzcover/datacrab/issues"
+  },
+  "engines": {
+    "vscode": "^1.110.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "database",
+    "postgresql",
+    "mssql",
+    "sql",
+    "sql server"
+  ],
+  "main": "./dist/extension.js",
+  "files": [
+    "dist",
+    "media",
+    "LICENSE"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "scripts": {
+    "build": "node build.js",
+    "vscode:prepublish": "npm run build",
+    "test": "npm run build && node --test test/*.test.js",
+    "package": "vsce package --no-dependencies"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "datacrab",
+          "title": "DataCrab",
+          "icon": "media/datacrab.svg"
+        }
+      ]
+    },
+    "views": {
+      "datacrab": [
+        {
+          "id": "datacrab.explorer",
+          "name": "Databases",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "datacrab.open",
+        "title": "DataCrab: Open Databases"
+      },
+      {
+        "command": "datacrab.add",
+        "title": "DataCrab: Add Connection",
+        "icon": "$(add)"
+      },
+      {
+        "command": "datacrab.query",
+        "title": "DataCrab: New Query",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "datacrab.refresh",
+        "title": "DataCrab: Refresh",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "datacrab.add",
+          "when": "view == datacrab.explorer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datacrab.query",
+          "when": "view == datacrab.explorer",
+          "group": "navigation@2"
+        },
+        {
+          "command": "datacrab.refresh",
+          "when": "view == datacrab.explorer",
+          "group": "navigation@3"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "@codemirror/lang-sql": "6.10.0",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.4",
+    "@lezer/highlight": "1.2.5",
+    "codemirror": "6.0.2",
+    "pg": "8.23.1",
+    "tedious": "20.6.0"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.21"
+    }
+  }
+}

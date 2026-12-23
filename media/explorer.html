@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}}; img-src {{source}}; script-src 'nonce-{{nonce}}'">
+<link rel="stylesheet" href="{{media}}/style.css">
+<title>DataCrab</title></head>
+<body class="sidebar">
+<main id="browser" hidden>
+  <header>
+    <div class="line">
+      <span class="badge" data-icon="database"></span>
+      <div class="flex">
+        <div class="picker line"><strong class="clip" id="name"></strong><span data-icon="down"></span>
+          <select id="profiles" aria-label="Active connection"></select>
+        </div>
+        <small id="target" class="clip"></small>
+      </div>
+      <button id="edit" title="Edit connection" data-icon="edit" aria-label="Edit connection"></button>
+      <button id="add" title="Add connection" data-icon="plus" aria-label="Add connection"></button>
+    </div>
+    <button class="primary wide" id="query" data-icon="query">New query</button>
+  </header>
+  <div class="search" data-icon="search"><input type="search" id="filter" aria-label="Find a table or column" placeholder="Find a table or column"></div>
+  <div id="info" role="status"></div>
+  <section id="tree"></section>
+</main>
+<form id="form" hidden autocomplete="off">
+  <div class="line intro"><img src="{{media}}/datacrab.png" width="32" height="32" alt=""><h2 id="formTitle"></h2></div>
+  <label>Driver<select id="driver" name="driver"></select></label>
+  <label>Connection name<input name="name" required placeholder="e.g. Local development"></label>
+  <div class="hosts">
+    <label>Host<input name="host" required spellcheck="false"></label>
+    <label>Port<input name="port" type="number" min="1" max="65535" required></label>
+  </div>
+  <label>Database<input name="database" required spellcheck="false"></label>
+  <label>User<input name="user" required spellcheck="false"></label>
+  <label>Password<input name="password" type="password" autocomplete="new-password"></label>
+  <label id="clearLabel" class="line"><input type="checkbox" name="clearPassword">No password</label>
+  <label>TLS<select name="tls">
+    <option value="verify">Verify server certificate</option>
+    <option value="trust">Trust server certificate</option>
+    <option value="off">Off</option>
+  </select></label>
+  <small id="tlsHint"></small>
+  <div id="feedback" role="status"></div>
+  <div class="actions"><button class="secondary" type="button" id="test">Test</button><button class="primary" type="submit">Save &amp; connect</button></div>
+  <div class="line"><button id="cancel" type="button">Cancel</button><span class="flex"></span><button class="danger" id="remove" type="button">Remove</button></div>
+</form>
+<script nonce="{{nonce}}" src="{{media}}/ui.js"></script>
+<script nonce="{{nonce}}" src="{{media}}/explorer.js"></script>
+</body></html>

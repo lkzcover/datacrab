@@ -1,0 +1,133 @@
+:root {
+  --ink: var(--vscode-foreground, #d9dee8);
+  --muted: var(--vscode-descriptionForeground, #9ca6b7);
+  --bg: var(--vscode-editor-background, #1c2029);
+  --side: var(--vscode-sideBar-background, #222732);
+  --input: var(--vscode-input-background, #303744);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --hover: var(--vscode-list-hoverBackground, #ffffff0d);
+  --accent: var(--vscode-textLink-foreground, #7dbaff);
+  --purple: light-dark(#7040b7, #c3a5ff);
+  --green: light-dark(#137363, #71d4b5);
+  --danger: var(--vscode-errorForeground, #ff8e84);
+  --mono: var(--vscode-editor-font-family, ui-monospace, monospace);
+  color-scheme: dark;
+}
+body.vscode-light, body.vscode-high-contrast-light { color-scheme: light }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  padding: 0; margin: 0; color: var(--ink); background: var(--bg);
+  font: var(--vscode-font-size, 13px)/1.45 var(--vscode-font-family, -apple-system, sans-serif);
+}
+button, input, select { color: inherit; font: inherit; min-width: 0; border: 0; border-radius: 5px }
+button, summary, select { cursor: pointer; user-select: none }
+button, .line, summary { display: flex; align-items: center; gap: 7px }
+button { justify-content: center; background: transparent; padding: 5px; min-height: 27px; white-space: nowrap }
+button:hover:enabled, summary:hover, .object:hover { background: var(--hover) }
+button:disabled, input:disabled, select:disabled { opacity: .55; cursor: default }
+button:focus-visible, input:focus, select:focus, summary:focus-visible, .picker:focus-within {
+  outline: 1px solid var(--vscode-focusBorder, var(--accent)); outline-offset: -1px
+}
+button.primary, button.secondary { font-weight: 550; min-height: 30px; padding: 5px 11px }
+button.primary { background: var(--vscode-button-background, #116aba); color: var(--vscode-button-foreground, white) }
+button.primary:hover:enabled { background: var(--vscode-button-hoverBackground, #237ece) }
+button.secondary { background: var(--vscode-button-secondaryBackground, var(--input)); color: var(--vscode-button-secondaryForeground, var(--ink)) }
+button.secondary:hover:enabled { background: var(--vscode-button-secondaryHoverBackground, var(--hover)) }
+input, select { padding: 5px 8px; background: var(--input); color: var(--vscode-input-foreground, var(--ink)); border: 1px solid var(--vscode-input-border, var(--line)); width: 100%; height: 30px }
+input::placeholder { color: var(--vscode-input-placeholderForeground, var(--muted)) }
+input[type=checkbox] { width: auto; height: auto; margin: 0 }
+svg { flex: none; display: block; width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none }
+small, .empty { color: var(--muted); font-size: .92em }
+.empty { padding: 12px; text-align: center }
+.flex { flex: 1; min-width: 0 }
+.clip { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.badge { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); border-radius: 8px; padding: 8px }
+.badge svg { width: 18px; height: 18px }
+.danger, #message.danger { color: var(--danger) }
+.success { color: var(--green) }
+.search { position: relative }
+.search svg { position: absolute; top: 50%; left: 8px; transform: translateY(-50%); color: var(--muted); pointer-events: none }
+.search input { padding-left: 30px }
+.sidebar { background: var(--side); user-select: none }
+.sidebar header { padding: 9px 12px 12px; border-bottom: 1px solid var(--line) }
+.sidebar header > .line { gap: 4px }
+.sidebar .badge { margin-right: 5px }
+.sidebar header button:not(.wide) { color: var(--muted) }
+.wide { margin-top: 13px; width: 100% }
+.picker { position: relative; gap: 4px }
+.picker select { opacity: 0; position: absolute; inset: 0; height: 100% }
+.picker svg { height: 13px; width: 13px }
+.sidebar .search { margin: 12px }
+#info:not(:empty) { padding: 2px 12px 10px; overflow-wrap: anywhere; user-select: text }
+summary { padding: 6px 12px 6px 8px; gap: 6px }
+summary::-webkit-details-marker { display: none }
+summary > svg:nth-child(2), .view svg { color: var(--purple) }
+summary > svg:first-child, .chevron svg { height: 14px; width: 14px; color: var(--muted) }
+details[open] summary > svg:first-child, [aria-expanded=true] svg { transform: rotate(90deg) }
+.object { padding: 0 8px 0 23px; gap: 0 }
+.object button { padding: 2px 4px; text-align: left; gap: 8px }
+.object button.flex:hover { background: transparent; color: var(--accent) }
+.table svg, #heading svg { color: var(--accent) }
+.column { padding: 3px 12px 3px 73px; font-family: var(--mono); font-size: .94em }
+.column small { max-width: 48% }
+.column:hover { background: var(--hover) }
+form { display: grid; gap: 11px; padding: 10px 14px 16px; max-width: 500px; margin: 0 auto }
+.intro { margin: 3px 0 6px; gap: 10px }
+h2 { margin: 0; font-size: 1.16em; font-weight: 600 }
+label { display: grid; gap: 4px; min-width: 0; font-weight: 500 }
+label input, label select { font-weight: 400 }
+.hosts, .actions { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 8px }
+.actions { grid-template-columns: 1fr 2fr }
+#feedback { overflow-wrap: anywhere; user-select: text }
+#feedback:empty { display: none }
+@media (max-width: 220px) {
+  .hosts, .actions { grid-template-columns: 1fr }
+  .badge { display: none }
+  .column { padding-left: 36px }
+}
+.workbench { display: flex; flex-direction: column; height: 100vh; overflow: hidden }
+.workbench header { padding: 10px 16px; border-bottom: 1px solid var(--line); gap: 10px; background: color-mix(in srgb, var(--side) 55%, var(--bg)) }
+.workbench #driver { padding: 3px 8px; border-radius: 5px; color: var(--muted); border: 1px solid var(--line); font-size: .9em }
+#run svg, #stop svg { fill: currentColor; width: 13px; height: 13px }
+kbd { font: inherit; opacity: .82; font-size: .9em; margin-left: 5px }
+#editor { height: 32vh; min-height: 75px; max-height: 65vh; overflow: auto; resize: vertical }
+#editor .cm-editor { height: 100%; color: var(--vscode-editor-foreground, var(--ink)); outline: none }
+#editor .cm-scroller { font: var(--vscode-editor-font-size, 14px)/1.65 var(--mono) }
+#editor .cm-content { padding-top: 14px }
+#editor .cm-line { padding: 0 14px }
+#editor .cm-gutters { background: var(--bg); border: none; color: var(--vscode-editorLineNumber-foreground, var(--muted)) }
+#editor .cm-activeLine, #editor .cm-activeLineGutter { background: var(--vscode-editor-lineHighlightBackground, var(--hover)) }
+#editor .cm-selectionBackground { background: var(--vscode-editor-selectionBackground, #30639080) }
+#editor .cm-cursor { border-color: currentColor }
+#editor .cm-placeholder { color: var(--muted) }
+.cm-tooltip { color: var(--ink) !important; background: var(--input) !important; border-color: var(--line) !important }
+#results { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line) }
+.bar { padding: 7px 14px; min-height: 44px; gap: 12px; border-bottom: 1px solid var(--line) }
+.bar .search { width: min(32%, 210px) }
+.bar input, .bar select { height: 28px; font-size: .95em }
+.bar select { width: auto }
+#time { white-space: nowrap; gap: 5px }
+#time svg { width: 14px; height: 14px }
+#message { padding: 28px 18px; color: var(--muted); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere }
+#message:not(.danger) { text-align: center; margin: auto }
+#grid { overflow: auto; flex: 1; outline-offset: -1px }
+table { border-collapse: separate; border-spacing: 0; min-width: 100%; text-align: left; font-size: .96em; font-variant-numeric: tabular-nums }
+td, th { padding: 6px 13px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); white-space: pre; max-width: 460px; overflow: hidden; text-overflow: ellipsis }
+th { background: var(--side); position: sticky; top: 0; font-weight: 550; z-index: 1 }
+thead th { padding: 0 }
+th button { width: 100%; justify-content: start; padding: 6px 13px; font-weight: 600 }
+th:first-child { text-align: right; width: 42px; color: var(--muted); left: 0; font-size: .93em; font-weight: 400; padding: 6px 12px }
+tbody th { top: auto }
+thead th:first-child { z-index: 2 }
+tbody tr:hover { background: var(--hover) }
+.null { color: var(--muted); font-style: italic }
+dialog { width: min(640px, 90vw); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 0 }
+dialog::backdrop { background: #0006 }
+dialog > .line { background: var(--side); padding: 9px 14px; border-bottom: 1px solid var(--line) }
+dialog pre { margin: 0; padding: 16px; font: 1em/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto }
+@media (max-width: 520px) {
+  .workbench #driver, #time, kbd, #heading svg { display: none }
+  .bar { gap: 6px; padding-inline: 8px }
+  .workbench header { padding-inline: 10px }
+}

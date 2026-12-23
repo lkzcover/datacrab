@@ -1,0 +1,30 @@
+# Adding a database driver
+
+DataCrab keeps database clients in the extension host. The sidebar and query webviews use plain data and never import a client. The host reads saved passwords from SecretStorage and sends only public profile fields to webviews.
+
+## Adapter
+
+Create a CommonJS module in `src/drivers/` and add it to the list in `src/drivers/index.js`. Follow the PostgreSQL or SQL Server module.
+
+| Export | Contract |
+| --- | --- |
+| `id` | Stable identifier stored with the connection |
+| `label`, `port`, `database` | Display name and defaults for the connection form |
+| `dialect` | CodeMirror SQL dialect name. Unrecognized names fall back to standard SQL. |
+| `catalog` | SQL returning rows ordered by namespace, object and column position |
+| `preview({ schema, name })` | SQL selecting up to 100 rows. Quote each identifier separately and escape embedded delimiters. |
+| `execute(profile, sql, limit, signal)` | Promise of result sets for one execution. Close resources after success, failure and abort. |
+
+The common form supplies host, port, database, user, password and TLS mode (`verify`, `trust`, `off`). Implement the modes explicitly. Reject unsupported options. The connection test uses `SELECT 1`.
+
+## Data shapes
+
+Each catalog row has six positions in order. Return the namespace, object name, kind (`table` or `view`), column name, display type and nullability (`YES` or `NO`). Use the database as the namespace for engines without schemas. The shared browser groups consecutive rows into objects.
+
+Use `collector(limit)` from `src/results.js` to stream rows into result sets. Call `start(columns)` even when there are no rows, then `append(set, values)` for each row. Column names and row values are parallel arrays to preserve duplicate column names. Values become strings or null. For writes, use an empty column array and set `count` to the affected row count. Return the sets in execution order.
+
+## Verification
+
+For a future ClickHouse driver, map its database and table metadata into the catalog shape, choose a transport and implement its TLS options. Register the adapter and use the standard SQL editor or add a dialect mapping in `src/editor.js`. No sidebar or grid changes are needed for this contract.
+
+Test quoting, empty results, errors, truncation, large integers, cancellation and cleanup. Verify a live connection, catalog and preview against a disposable server before release. Run `npm test` and inspect the VSIX created by `make`.
