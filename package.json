@@ -3,7 +3,7 @@
   "displayName": "DataCrab",
   "icon": "media/datacrab.png",
   "description": "Browse PostgreSQL and Microsoft SQL Server tables, inspect columns and run SQL in VS Code.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "lkzcover",
   "license": "MIT",
   "private": true,
