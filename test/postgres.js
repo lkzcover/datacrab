@@ -53,6 +53,16 @@ async function main() {
     const [preview] = await query(driver(profile.driver).preview(tables[0]))
     assert.equal(preview.rows.length, 100)
     assert.equal(preview.rows[0][1], null)
+    assert.equal(tables[0].columns[0].key, 'primary')
+    assert.equal(preview.sources[0], tables[0].columns[0].source)
+    await query(`CREATE TABLE items (tenant int, id int, code text, note text, PRIMARY KEY (tenant, id));
+      CREATE INDEX ON items (tenant, code) INCLUDE (note);
+      CREATE UNIQUE INDEX ON items (code);
+      CREATE INDEX ON items (lower(note));`)
+    const { columns } = (await browse(profile, signal)).tables.find(t => t.name === 'items')
+    assert.deepEqual(columns.map(c => c.key), ['primary', 'primary', 'index', null])
+    const [empty] = await query('SELECT code AS id, id, upper(code) FROM items')
+    assert.deepEqual(empty.sources, [columns[2].source, columns[1].source, null])
     const [large] = await query('SELECT * FROM summary')
     assert.equal(large.rows.length, 1000)
     assert.equal(large.truncated, true)

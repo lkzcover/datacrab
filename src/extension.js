@@ -19,6 +19,13 @@ function page(context, webview, name) {
 function openQuery(context, { password, ...profile }, tables = [], table) {
   const db = driver(profile.driver)
   const initial = table ? db.preview(table) : ''
+  const sourceKeys = new Map()
+  for (const item of tables) {
+    for (const column of item.columns) {
+      if (column.source && column.key) sourceKeys.set(column.source, column.key)
+    }
+  }
+  const previewKeys = new Map(table?.columns.map(column => [column.name, column.key]))
   const panel = window.createWebviewPanel('datacrab.sql', (table?.name || 'SQL') + ' · ' + profile.name + ' / ' + profile.database,
     vscode.ViewColumn.Active, { retainContextWhenHidden: true })
   const webview = panel.webview
@@ -36,7 +43,13 @@ function openQuery(context, { password, ...profile }, tables = [], table) {
     try {
       const current = (await load(context.secrets)).find(p => p.id === profile.id)
       if (current?.revision !== profile.revision) throw new Error('Connection changed or removed. Open a new query.')
-      const sets = await run({ ...current, database: profile.database }, sql, job.signal)
+      const results = await run({ ...current, database: profile.database }, sql, job.signal)
+      const sets = results.map(({ sources, ...set }) => {
+        // Without source IDs, names are reliable only in the generated single-table preview.
+        if (sources) set.columnKeys = sources.map(source => sourceKeys.get(source))
+        else if (table && sql.trim() === initial) set.columnKeys = set.columns.map(name => previewKeys.get(name))
+        return set
+      })
       if (!disposed) await webview.postMessage({ type: 'results', sets, ms: Date.now() - start })
     } catch (error) {
       if (!disposed) await webview.postMessage({ type: 'error', message: error.message })
@@ -47,7 +60,7 @@ function openQuery(context, { password, ...profile }, tables = [], table) {
   webview.onDidReceiveMessage(async message => {
     if (message?.type === 'ready') {
       await webview.postMessage({ type: 'init', profile: publicProfile(profile), dialect: db.dialect,
-        label: db.label, tables, initial, preview: !!table && first })
+        label: db.label, tables, tableName: table?.name, initial, preview: !!table && first })
       if (table && first) {
         first = false
         await execute(initial)

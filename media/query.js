@@ -37,7 +37,7 @@ function selectSet() {
 
 const compare = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 function render() {
-  const { columns, rows: source, truncated, command, count } = sets[$('sets').selectedIndex]
+  const { columns, columnKeys, rows: source, truncated, command, count } = sets[$('sets').selectedIndex]
   $('copy').hidden = $('search').hidden = !columns.length
   if (!columns.length) {
     $('count').textContent = ''
@@ -58,6 +58,7 @@ function render() {
   columns.forEach((name, index) => {
     const th = element('th')
     const button = element('button', name || '(unnamed)')
+    markColumn(button, columnKeys?.[index])
     if (sort?.index === index) {
       th.setAttribute('aria-sort', sort.direction > 0 ? 'ascending' : 'descending')
       button.append(sort.direction > 0 ? ' ↑' : ' ↓')
@@ -113,7 +114,8 @@ $('copy').onclick = () => {
 window.addEventListener('message', ({ data }) => {
   if (data.type === 'init') {
     const p = data.profile
-    $('name').textContent = p.name + ' / ' + p.database
+    const title = [p.name, p.database, data.tableName].filter(Boolean).join(' / ')
+    $('name').textContent = $('name').title = title
     $('target').textContent = p.user + '@' + p.host + ':' + p.port
     $('driver').textContent = data.label
     readSql = createSqlEditor($('editor'), data, run)

@@ -148,6 +148,7 @@ function renderSchemas({ database, tree, tables, expanded, collapsed }, search) 
           const line = element('div', null, 'column line')
           line.title = column.name + ' · ' + column.type + (column.nullable ? '' : ' · NOT NULL')
           line.append(element('span', column.name, 'clip flex'), element('small', column.type, 'clip'))
+          markColumn(line, column.key)
           columns.append(line)
         }
       }

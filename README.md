@@ -14,7 +14,9 @@ Remember the column but forgot the table? Type `ordered_at` in the sidebar to se
 
 ![Dark theme showing a search for ordered_at in PostgreSQL and the four paid orders sorted by total.](docs/marketplace/postgresql.png)
 
-Click the arrow beside a table to see its columns and data types. Search also matches schema, table and view names. After a schema change, click **Refresh** to reload the catalog.
+Click the arrow beside a table to see its columns and data types. Search also matches schema, table and view names. After a schema change, click **Refresh** and reopen the preview.
+
+In the sidebar and preview headers, a gold key marks primary key columns and a tree icon marks other index key columns. Hover over a column for details. PostgreSQL also shows these icons in custom queries when the server identifies the source column and its table is in the loaded catalog.
 
 ## Run a query
 

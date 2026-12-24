@@ -32,13 +32,13 @@ async function listDatabases(profile, signal) {
 async function browse(profile, signal) {
   const [result] = await run(profile, driver(profile.driver).catalog, signal, 25000)
   const tables = []
-  for (const [schema, name, kind, column, type, nullable] of result.rows) {
+  for (const [schema, name, kind, column, type, nullable, key, source] of result.rows) {
     let table = tables.at(-1)
     if (!table || table.schema !== schema || table.name !== name) {
       table = { schema, name, kind, columns: [] }
       tables.push(table)
     }
-    if (column != null) table.columns.push({ name: column, type, nullable: nullable === 'YES' })
+    if (column != null) table.columns.push({ name: column, type, nullable: nullable === 'YES', key, source })
   }
   return { tables, truncated: result.truncated }
 }

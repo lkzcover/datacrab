@@ -46,8 +46,11 @@ test('server preview and new query stay bound to their own database across refre
   t.mock.method(db, 'execute', async ({ database }, sql) => {
     queries.push([database, sql])
     if (sql === db.databases) return [{ rows: [['archive'], ['store']] }]
-    if (sql === db.catalog) return [{ rows: [['public', 'items', 'table', database + '_id', 'int', 'NO']] }]
-    return [{ rows: [] }]
+    if (sql === db.catalog) return [{ rows: [['public', 'items', 'table', database + '_id', 'int', 'NO', 'primary', '1:1']] }]
+    if (sql === 'SELECT 1 AS store_id, store_id AS id FROM items') {
+      return [{ columns: ['store_id', 'id'], sources: [null, '1:1'], rows: [] }]
+    }
+    return [{ columns: [database + '_id'], rows: [] }]
   })
   secrets.store = secrets.set
   const workspaceState = new Map()
@@ -70,14 +73,20 @@ test('server preview and new query stay bound to their own database across refre
   await preview.send({ type: 'ready' })
   assert.equal(preview.messages[0].tables[0].columns[0].name, 'archive_id')
   assert.equal(preview.messages[0].profile.database, 'archive')
+  assert.equal(preview.messages[0].tableName, 'items')
+  assert.deepEqual(preview.messages.at(-1).sets[0].columnKeys, ['primary'])
   assert.deepEqual(queries.at(-1), ['archive', db.preview({ schema: 'public', name: 'items' })])
   await commands.get('datacrab.query')()
   const query = panels[1]
   await query.send({ type: 'ready' })
   assert.equal(query.messages[0].tables[0].columns[0].name, 'store_id')
   assert.equal(query.messages[0].profile.database, 'store')
+  assert.equal(query.messages[0].tableName, undefined)
   await commands.get('datacrab.refresh')()
-  await query.send({ type: 'run', sql: 'SELECT 1' })
-  await preview.send({ type: 'run', sql: 'SELECT 2' })
-  assert.deepEqual(queries.slice(-2), [['store', 'SELECT 1'], ['archive', 'SELECT 2']])
+  const sql = 'SELECT 1 AS store_id, store_id AS id FROM items'
+  await query.send({ type: 'run', sql })
+  await preview.send({ type: 'run', sql: 'SELECT 2 AS archive_id' })
+  assert.deepEqual(queries.slice(-2), [['store', sql], ['archive', 'SELECT 2 AS archive_id']])
+  assert.deepEqual(query.messages.at(-1).sets[0].columnKeys, [undefined, 'primary'])
+  assert.equal(preview.messages.at(-1).sets[0].columnKeys, undefined)
 })

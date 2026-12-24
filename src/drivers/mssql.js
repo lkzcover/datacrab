@@ -57,10 +57,19 @@ module.exports = {
     WHERE state = 0 AND HAS_DBACCESS(name) = 1
     ORDER BY name`,
   catalog: `SELECT s.name, o.name, CASE WHEN o.type = 'V' THEN 'view' ELSE 'table' END,
-      c.name, TYPE_NAME(c.user_type_id), CASE WHEN c.is_nullable = 0 THEN 'NO' ELSE 'YES' END
+      c.name, TYPE_NAME(c.user_type_id), CASE WHEN c.is_nullable = 0 THEN 'NO' ELSE 'YES' END,
+      idx.key_kind
     FROM sys.objects o
     JOIN sys.schemas s ON s.schema_id = o.schema_id
     JOIN sys.columns c ON c.object_id = o.object_id
+    LEFT JOIN (
+      SELECT ic.object_id, ic.column_id,
+        CASE WHEN MAX(CAST(i.is_primary_key AS int)) = 1 THEN 'primary' ELSE 'index' END AS key_kind
+      FROM sys.index_columns ic
+      JOIN sys.indexes i ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+      WHERE ic.key_ordinal > 0 AND i.is_disabled = 0 AND i.is_hypothetical = 0
+      GROUP BY ic.object_id, ic.column_id
+    ) idx ON idx.object_id = c.object_id AND idx.column_id = c.column_id
     WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
     ORDER BY s.name, o.name, c.column_id`,
   preview: ({ schema, name }) => `SELECT TOP (100) *\nFROM ${quote(schema)}.${quote(name)};`

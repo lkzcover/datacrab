@@ -40,6 +40,7 @@ async function execute(profile, sql, limit, signal) {
     })
     return [results].flat().map(result => ({
       ...(byResult.get(result) || output.start(result.fields.map(f => f.name))),
+      sources: result.fields.map(f => f.tableID && f.columnID ? f.tableID + ':' + f.columnID : null),
       command: result.command, count: result.rowCount
     }))
   } finally {
@@ -57,10 +58,19 @@ module.exports = {
   catalog: `SELECT n.nspname, c.relname,
       CASE WHEN c.relkind IN ('v', 'm') THEN 'view' ELSE 'table' END,
       a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod),
-      CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END
+      CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END,
+      idx.key_kind, idx.indrelid::text || ':' || idx.attnum
     FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+    LEFT JOIN (
+      SELECT i.indrelid, k.attnum,
+        CASE WHEN bool_or(i.indisprimary) THEN 'primary' ELSE 'index' END AS key_kind
+      FROM pg_catalog.pg_index i
+      CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, pos)
+      WHERE i.indisvalid AND k.pos <= i.indnkeyatts AND k.attnum > 0
+      GROUP BY i.indrelid, k.attnum
+    ) idx ON idx.indrelid = a.attrelid AND idx.attnum = a.attnum
     WHERE c.relkind IN ('r','p','v','m','f') AND n.nspname !~ '^pg_'
       AND n.nspname <> 'information_schema' AND has_schema_privilege(n.oid, 'USAGE')
       AND has_table_privilege(c.oid, 'SELECT')

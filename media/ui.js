@@ -15,6 +15,8 @@ const paths = {
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
   right: 'M9 5l7 7-7 7',
   table: 'M3 4h18v16H3zM3 9h18M9 9v11M3 14h18',
+  primary: 'M10 10a6 6 0 1 1 4 4l-2 2H9v3H6v2H3v-4zM17 7h.01',
+  index: 'M9 3h6v5H9zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z',
   view: 'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
   schema: 'M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
   run: 'M6 4v16l13-8z',
@@ -32,5 +34,15 @@ function icon(name) {
   path.setAttribute('d', paths[name])
   svg.append(path)
   return svg
+}
+function markColumn(node, key) {
+  if (key !== 'primary' && key !== 'index') return
+  const label = key === 'primary' ? 'Primary key' : 'Indexed column'
+  const marker = element('span', null, 'column-key ' + key)
+  marker.setAttribute('role', 'img')
+  marker.setAttribute('aria-label', label)
+  marker.append(icon(key))
+  node.prepend(marker)
+  node.title = node.title ? node.title + ' · ' + label : label
 }
 for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon))

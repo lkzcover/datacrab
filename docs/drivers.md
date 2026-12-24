@@ -20,7 +20,11 @@ The common form supplies host, port, database, user, password and TLS mode (`ver
 
 ## Data shapes
 
-Each catalog row has six positions in order. Return the namespace, object name, kind (`table` or `view`), column name, display type and nullability (`YES` or `NO`). Use the database as the namespace for engines without schemas. The shared browser groups consecutive rows into objects.
+Start each catalog row with the namespace, object name, kind (`table` or `view`), column name, display type and nullability (`YES` or `NO`). Use the database as the namespace for engines without schemas. The shared browser groups consecutive rows into objects.
+
+The optional seventh field is the column's key type (`primary`, `index` or null). Return one row per column, giving primary keys precedence. Mark every key column of a composite index and skip columns stored only through `INCLUDE`.
+
+If the driver reports source columns, use an eighth catalog field for the database-wide source ID and return a parallel `sources` array in each result set. Use null for unknown sources. PostgreSQL uses the table OID and attribute number joined by `:`. Drivers without `sources` get column icons by name only when running the original preview SQL.
 
 Use `collector(limit)` from `src/results.js` to stream rows into result sets. Call `start(columns)` even when there are no rows, then `append(set, values)` for each row. Column names and row values are parallel arrays to preserve duplicate column names. Values become strings or null. For writes, use an empty column array and set `count` to the affected row count. Return the sets in execution order.
 

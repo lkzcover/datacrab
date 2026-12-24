@@ -12,7 +12,9 @@ const profile = { id: 'a', name: 'Local development', driver: 'postgres', databa
   host: 'localhost', port: 5432, user: 'dev', tls: 'off' }
 const tables = ['customers', 'order_items', 'orders', 'products', 'sales_by_month'].map((name, index) => ({
   name, schema: 'public', kind: index === 4 ? 'view' : 'table',
-  columns: ['id', 'name', 'email', 'created_at'].map((name, i) => ({ name, type: ['integer', 'text', 'text', 'date'][i] }))
+  columns: ['id', 'name', 'email', 'created_at'].map((name, i) => ({
+    name, type: ['integer', 'text', 'text', 'date'][i], key: ['primary', null, 'index', null][i]
+  }))
 }))
 const emit = (page, data) => page.evaluate(data => window.dispatchEvent(new MessageEvent('message', { data })), data)
 const last = page => page.evaluate(() => window.sent.at(-1))
@@ -75,6 +77,9 @@ test('connection form, driver defaults, catalog, search and edit', async t => {
   await emit(page, { type: 'catalog', tables })
   await page.locator('.chevron').first().click()
   assert.equal(await page.locator('.column').count(), 4)
+  assert.equal(await page.locator('.column .column-key').count(), 2)
+  assert.match(await page.locator('.column').first().getAttribute('title'), /id · integer · NOT NULL · Primary key/)
+  assert.ok(await page.locator('.column').nth(2).getByRole('img', { name: 'Indexed column' }).isVisible())
   await capture(page, 'explorer')
   await page.fill('#filter', 'orders')
   await page.click('.table')
@@ -127,10 +132,36 @@ test('blank database, lazy loading and independent schemas on one server', async
   assert.equal(await page.inputValue('[name=database]'), '')
 })
 
+for (const theme of ['light', 'dark']) test(theme + ' SQL mouse selection is visible and limits Copy and Run', async t => {
+  const page = await open(t, 'query', 880, theme)
+  await emit(page, { type: 'init', profile, label: 'PostgreSQL', dialect: 'PostgreSQL', tables,
+    initial: 'SELECT 1;\nSELECT 2;' })
+  assert.equal(await page.textContent('#name'), 'Local development / store')
+  const line = page.locator('.cm-line').last()
+  const { x, y, width, height } = await line.boundingBox()
+  await page.mouse.move(x + 2, y + height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 8 })
+  await page.mouse.up()
+  await page.locator('.cm-selectionBackground').waitFor()
+  await capture(page, theme + '-selection')
+  const background = () => line.evaluate(el => getComputedStyle(el).backgroundColor)
+  assert.equal(await background(), 'rgba(0, 0, 0, 0)', 'Active line must not cover the selection')
+  await page.keyboard.press('ControlOrMeta+c')
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'SELECT 2;')
+  await page.click('#run')
+  assert.deepEqual(await last(page), { type: 'run', sql: 'SELECT 2;' })
+  await line.click()
+  await page.locator('.cm-selectionBackground').waitFor({ state: 'detached' })
+  assert.notEqual(await background(), 'rgba(0, 0, 0, 0)', 'Line highlight returns after deselection')
+})
+
 for (const theme of ['light', 'dark']) test(theme + ' query, filtering, copy, sorting and batches', async t => {
   const page = await open(t, 'query', 880, theme)
   const sql = 'SELECT *\nFROM "public"."customers"\nLIMIT 100;'
-  await emit(page, { type: 'init', profile, label: 'PostgreSQL', dialect: 'PostgreSQL', tables, initial: sql })
+  await emit(page, { type: 'init', profile, label: 'PostgreSQL', dialect: 'PostgreSQL', tables, initial: sql, tableName: 'customers' })
+  assert.equal(await page.textContent('#name'), 'Local development / store / customers')
+  assert.equal(await page.textContent('#target'), 'dev@localhost:5432')
   await page.click('#run')
   const line = await page.locator('.cm-line').first().boundingBox()
   const number = await page.locator('.cm-lineNumbers').getByText('1', { exact: true }).boundingBox()
@@ -138,8 +169,10 @@ for (const theme of ['light', 'dark']) test(theme + ' query, filtering, copy, so
   assert.deepEqual(await last(page), { type: 'run', sql })
   const rows = ['Maya Ortiz', 'Thomas Lee', 'Ada Clark', 'Julia Green', 'Niko West', 'Amir Lin', 'Sofia Bell'].map((name, i) =>
     [String(100 + i), name, name.split(' ')[0].toLowerCase() + '@example.com', i === 3 ? null : '2026-11-0' + (i+1)])
-  const set = { columns: ['id','name','email','created_at'], rows }
+  const set = { columns: ['id','name','email','created_at'], columnKeys: tables[0].columns.map(c => c.key), rows }
   await emit(page, { type: 'results', ms: 24, sets: [set] })
+  assert.equal(await page.locator('thead .column-key').count(), 2)
+  assert.ok(await page.locator('th button:text("id")').getByRole('img', { name: 'Primary key' }).isVisible())
   await capture(page, theme)
   if (theme === 'dark' && process.env.DATACRAB_PREVIEW) {
     const preview = await open(t, 'preview', 1170)
@@ -147,7 +180,7 @@ for (const theme of ['light', 'dark']) test(theme + ' query, filtering, copy, so
     await emit(explorer, { type: 'profiles', profiles: [profile], choices, selected: 'a' })
     await emit(explorer, { type: 'catalog', tables })
     await explorer.locator('.chevron').first().click()
-    await emit(query, { type: 'init', profile, label: 'PostgreSQL', dialect: 'PostgreSQL', tables, initial: sql })
+    await emit(query, { type: 'init', profile, label: 'PostgreSQL', dialect: 'PostgreSQL', tables, initial: sql, tableName: 'customers' })
     await emit(query, { type: 'results', ms: 24, sets: [set] })
     await preview.mouse.move(0, 0)
     await capture(preview, 'overview')
@@ -156,11 +189,12 @@ for (const theme of ['light', 'dark']) test(theme + ' query, filtering, copy, so
   assert.equal(await page.locator('tbody td').first().textContent(), '102')
   await page.fill('#filter', 'julia')
   assert.equal(await page.locator('tbody tr').count(), 1)
+  assert.equal(await page.locator('th button:text("email")').getAttribute('title'), 'Indexed column')
   await page.locator('tbody td').nth(1).dblclick()
   assert.equal(await page.textContent('#value'), 'Julia Green')
   await page.keyboard.press('Escape')
   await page.click('#copy')
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Julia Green.*NULL/)
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^id\tname\temail\tcreated_at\n103\tJulia Green.*NULL/)
   await page.locator('.cm-content').focus()
   await page.keyboard.press('ControlOrMeta+Home')
   await page.keyboard.press('Shift+ArrowRight')
@@ -168,6 +202,7 @@ for (const theme of ['light', 'dark']) test(theme + ' query, filtering, copy, so
   assert.equal((await last(page)).sql, 'S')
   await emit(page, { type: 'results', ms: 33, sets: [set, { columns: ['a'], rows: [['<script>']] }] })
   await page.selectOption('#sets', { index: 1 })
+  assert.equal(await page.locator('thead .column-key').count(), 0)
   assert.equal(await page.locator('td').textContent(), '<script>')
   await page.click('#run')
   await page.click('#stop')

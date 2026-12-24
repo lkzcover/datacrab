@@ -73,6 +73,10 @@ details[open] > summary > svg:first-child, [aria-expanded=true] svg { transform:
 .object button.flex:hover { background: transparent; color: var(--accent) }
 .table svg, #heading svg { color: var(--accent) }
 .column { padding: 3px 12px 3px 73px; font-family: var(--mono); font-size: .94em }
+.column-key { flex: none; color: var(--accent) }
+.column-key.primary { color: light-dark(#956000, #ffc65c) }
+.column-key svg { width: 15px; height: 15px; stroke-width: 2 }
+.column .column-key { margin-left: -22px }
 .column small { max-width: 48% }
 .column:hover { background: var(--hover) }
 form { display: grid; gap: 11px; padding: 10px 14px 16px; max-width: 500px; margin: 0 auto }
@@ -101,6 +105,8 @@ kbd { font: inherit; opacity: .82; font-size: .9em; margin-left: 5px }
 #editor .cm-line { padding: 0 14px }
 #editor .cm-gutters { background: var(--bg); border: none; color: var(--vscode-editorLineNumber-foreground, var(--muted)) }
 #editor .cm-activeLine, #editor .cm-activeLineGutter { background: var(--vscode-editor-lineHighlightBackground, var(--hover)) }
+/* CodeMirror draws the selection behind the line text. */
+#editor:has(.cm-selectionBackground) .cm-activeLine { background: transparent }
 #editor .cm-selectionBackground { background: var(--vscode-editor-selectionBackground, #30639080) }
 #editor .cm-cursor { border-color: currentColor }
 #editor .cm-placeholder { color: var(--muted) }

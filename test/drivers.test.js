@@ -95,7 +95,11 @@ test('SQL Server request events, catalog, duplicate columns, errors and cleanup'
     }
     if (request.sqlTextOrProcedure === 'bad') return request.callback(new Error('Error: ' + profile.password))
     if (request.sqlTextOrProcedure === driver('mssql').catalog) {
-      respond(['s','o','k','c','t','n'], [['dbo','item','table','id','int','NO'], ['dbo','item','table','name','varchar','YES']])
+      respond(['s','o','k','c','t','n','key'], [
+        ['dbo','item','table','id','int','NO','primary'],
+        ['dbo','item','table','name','varchar','YES','index'],
+        ['dbo','item','table','note','varchar','YES',null]
+      ])
     } else {
       respond(['x','x'], [[1, 2], [3, null]])
       respond(['empty'], [])
@@ -105,6 +109,7 @@ test('SQL Server request events, catalog, duplicate columns, errors and cleanup'
   const { tables } = await browse(profile, signal)
   assert.equal(tables.length, 1)
   assert.equal(tables[0].columns[1].nullable, true)
+  assert.deepEqual(tables[0].columns.map(c => c.key), ['primary', 'index', null])
   const sets = await run(profile, 'SELECT 1', signal)
   assert.deepEqual(sets[0].columns, ['x','x'])
   assert.deepEqual(sets[0].rows, [['1','2'], ['3',null]])
